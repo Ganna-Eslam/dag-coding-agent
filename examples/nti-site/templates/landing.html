@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}الرئيسية - منصة الكورسات{% endblock %}
+{% block content %}
+<div class="container" style="padding: 2rem 1rem;">
+    <div class="hero-section" style="text-align: center; padding: 3rem 1rem; background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 2.5rem; box-shadow: var(--shadow);">
+        <h1 style="font-size: 2.2rem; color: var(--primary); margin-bottom: 1rem;">مرحباً بكم في منصة الكورسات التدريبية</h1>
+        <p style="font-size: 1.15rem; color: var(--text-muted); max-width: 600px; margin: 0 auto 1.5rem; line-height: 1.8;">
+            مشروع تدريبي يقدم مسارات تعليمية تقنية متميزة.
+        </p>
+        {% if not current_user %}
+            <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+                <a href="{{ url_for('auth.register') }}" class="btn btn-primary">ابدأ الآن مجاناً</a>
+                <a href="{{ url_for('courses') }}" class="btn btn-secondary">تصفح الكورسات</a>
+            </div>
+        {% else %}
+            <a href="{{ url_for('dashboard') }}" class="btn btn-primary">الانتقال إلى لوحة التحكم</a>
+        {% endif %}
+    </div>
+
+    <h2 style="margin-bottom: 1.5rem; color: var(--text);">أحدث الكورسات التدريبية</h2>
+    {% if courses %}
+        <div class="courses-grid">
+            {% for c in courses %}
+                <div class="course-card">
+                    <div class="card-body">
+                        <h3>{{ c.title }}</h3>
+                        <p>{{ c.description or 'لا يوجد وصف متاح.' }}</p>
+                        {% if c.is_test_data %}<span class="badge badge-info">بيانات تجريبية</span>{% endif %}
+                    </div>
+                    <div class="card-footer">
+                        <span class="price">{{ '%g' % c.duration_hours }} ساعة</span>
+                        <a href="{{ url_for('course_detail', course_id=c.id) }}" class="btn btn-primary">التفاصيل</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

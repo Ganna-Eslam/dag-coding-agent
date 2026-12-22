@@ -1,0 +1,7 @@
+langgraph>=1.0
+langgraph-checkpoint-sqlite>=3.0
+langchain>=1.0
+langchain-openai>=1.0
+langchain-google-genai>=4.0
+pytest>=8
+flask>=3  # used by request.md and by the check of generated Flask apps

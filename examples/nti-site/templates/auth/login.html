@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}تسجيل الدخول - منصة الكورسات{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1 class="auth-title">تسجيل الدخول</h1>
+        <p class="auth-subtitle">أدخل بياناتك للدخول إلى حسابك</p>
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+
+            <div class="form-group">
+                <label for="email">البريد الإلكتروني</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="form-input"
+                    placeholder="example@domain.com"
+                    autocomplete="email"
+                    required
+                    autofocus
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">كلمة المرور</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-input"
+                    placeholder="••••••••"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">تسجيل الدخول</button>
+        </form>
+
+        <p class="auth-footer">
+            ليس لديك حساب؟
+            <a href="{{ url_for('auth.register') }}">إنشاء حساب جديد</a>
+        </p>
+    </div>
+</div>
+{% endblock %}

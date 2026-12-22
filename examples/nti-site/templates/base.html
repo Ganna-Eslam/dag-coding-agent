@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}منصة الكورسات التدريبية{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <header class="site-header">
+        <div class="container">
+            <div class="header-wrapper">
+                <a href="{{ url_for('index') }}" class="logo">منصة الكورسات</a>
+                <nav class="main-nav" id="mainNav">
+                    <ul class="nav-list">
+                        <li><a href="{{ url_for('index') }}">الرئيسية</a></li>
+                        <li><a href="{{ url_for('courses') }}">الكورسات</a></li>
+                        {% if current_user %}
+                            <li><a href="{{ url_for('dashboard') }}">لوحة التحكم</a></li>
+                            <li>
+                                <form action="{{ url_for('auth.logout') }}" method="POST" class="logout-form" style="display: inline;">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                    <button type="submit" class="logout-btn">تسجيل الخروج</button>
+                                </form>
+                            </li>
+                        {% else %}
+                            <li><a href="{{ url_for('auth.login') }}">تسجيل الدخول</a></li>
+                            <li><a href="{{ url_for('auth.register') }}">التسجيل</a></li>
+                        {% endif %}
+                    </ul>
+                </nav>
+                <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="mainNav">
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                    <span class="bar"></span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="container" style="margin-top: 1rem;">
+                    <div class="alerts">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ 'error' if category == 'danger' else category }}" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p class="footer-text">مشروع تدريبي - ليس الموقع الرسمي للمعهد القومي للاتصالات</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const menuBtn = document.getElementById('mobileMenuBtn');
+            const nav = document.getElementById('mainNav');
+            
+            if (menuBtn && nav) {
+                menuBtn.addEventListener('click', function() {
+                    const expanded = menuBtn.getAttribute('aria-expanded') === 'true';
+                    menuBtn.setAttribute('aria-expanded', !expanded);
+                    menuBtn.classList.toggle('active');
+                    nav.classList.toggle('open');
+                });
+
+                // Close mobile menu on clicking a link
+                nav.querySelectorAll('a, button').forEach(el => {
+                    el.addEventListener('click', function() {
+                        if (window.innerWidth <= 768) {
+                            menuBtn.setAttribute('aria-expanded', 'false');
+                            menuBtn.classList.remove('active');
+                            nav.classList.remove('open');
+                        }
+                    });
+                });
+            }
+        });
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

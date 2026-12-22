@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}{{ course.title }} - منصة الكورسات{% endblock %}
+{% block content %}
+<div class="container" style="max-width: 800px; margin: 2rem auto; padding: 0 1rem;">
+    <div class="course-card" style="padding: 2rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+            <h1 style="color: var(--text); margin: 0;">{{ course.title }}</h1>
+            {% if course.is_test_data %}<span class="badge badge-info">بيانات تجريبية</span>{% endif %}
+        </div>
+        <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.5rem; line-height: 1.8;">
+            {{ course.description or 'لا يوجد وصف متاح.' }}
+        </p>
+        <div style="background: var(--bg); padding: 1rem; border-radius: var(--radius); margin-bottom: 1.5rem;">
+            <p style="margin-bottom: 0.5rem;"><strong>المدرب:</strong> {{ course.instructor or 'غير محدد' }}</p>
+            <p style="margin-bottom: 0;"><strong>المدة:</strong> {{ '%g' % course.duration_hours }} ساعة تدريبية</p>
+        </div>
+        <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+            {% if current_user %}
+                {% if user_enrolled %}
+                    <span class="alert alert-success" style="display: inline-block; margin: 0; padding: 0.5rem 1rem;">أنت مسجل في هذه الدورة</span>
+                    <form method="POST" action="{{ url_for('unenroll_course', course_id=course.id) }}" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-secondary" onclick="return confirm('هل أنت متأكد من إلغاء التسجيل؟')">إلغاء التسجيل</button>
+                    </form>
+                {% else %}
+                    <form method="POST" action="{{ url_for('enroll_course', course_id=course.id) }}" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-primary">التسجيل في هذه الدورة</button>
+                    </form>
+                {% endif %}
+            {% else %}
+                <a href="{{ url_for('auth.login', next=request.full_path) }}" class="btn btn-primary">سجل دخولك للالتحاق</a>
+            {% endif %}
+            <a href="{{ url_for('courses') }}" class="btn btn-secondary">العودة للكورسات</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

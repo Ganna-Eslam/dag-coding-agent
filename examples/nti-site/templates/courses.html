@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}الكورسات - منصة الكورسات{% endblock %}
+{% block content %}
+<div class="container" style="padding: 2rem 1rem;">
+    <h1 style="margin-bottom: 1.5rem; text-align: center;">جميع الدورات التدريبية</h1>
+    {% if courses %}
+        <div class="courses-grid">
+            {% for c in courses %}
+                <div class="course-card">
+                    <div class="card-body">
+                        <h3>{{ c.title }}</h3>
+                        <p>{{ c.description or 'لا يوجد وصف.' }}</p>
+                        {% if c.is_test_data %}<span class="badge badge-info">بيانات تجريبية</span>{% endif %}
+                    </div>
+                    <div class="card-footer">
+                        <span class="price">{{ '%g' % c.duration_hours }} ساعة</span>
+                        <a href="{{ url_for('course_detail', course_id=c.id) }}" class="btn btn-primary">التفاصيل</a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <p style="text-align: center;">لا توجد كورسات حالياً.</p>
+    {% endif %}
+</div>
+{% endblock %}

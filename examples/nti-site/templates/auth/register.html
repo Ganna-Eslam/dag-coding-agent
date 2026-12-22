@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}إنشاء حساب جديد - منصة الكورسات{% endblock %}
+
+{% block content %}
+<div class="auth-container">
+    <div class="auth-card">
+        <h1 class="auth-title">إنشاء حساب جديد</h1>
+        <p class="auth-subtitle">سجل الآن للوصول إلى الكورسات ولوحة التحكم</p>
+
+        <form method="POST" action="{{ url_for('auth.register') }}" class="auth-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="form-group">
+                <label for="username">اسم المستخدم</label>
+                <input
+                    type="text"
+                    id="username"
+                    name="username"
+                    class="form-input"
+                    placeholder="اختر اسم مستخدم"
+                    autocomplete="username"
+                    required
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[a-zA-Z0-9_]+"
+                    title="الحروف والأرقام والشرطة السفلية فقط"
+                >
+                <small class="form-hint">3-30 حرف، حروف وأرقام وشرطة سفلية فقط</small>
+            </div>
+
+            <div class="form-group">
+                <label for="email">البريد الإلكتروني</label>
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    class="form-input"
+                    placeholder="example@domain.com"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">كلمة المرور</label>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    class="form-input"
+                    placeholder="••••••••"
+                    autocomplete="new-password"
+                    required
+                    minlength="8"
+                >
+                <small class="form-hint">8 أحرف على الأقل</small>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">تأكيد كلمة المرور</label>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    class="form-input"
+                    placeholder="••••••••"
+                    autocomplete="new-password"
+                    required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">إنشاء الحساب</button>
+        </form>
+
+        <p class="auth-footer">
+            لديك حساب بالفعل؟
+            <a href="{{ url_for('auth.login') }}">تسجيل الدخول</a>
+        </p>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.querySelector('.auth-form');
+        const password = document.getElementById('password');
+        const confirmPassword = document.getElementById('confirm_password');
+
+        form.addEventListener('submit', function(e) {
+            if (password.value !== confirmPassword.value) {
+                e.preventDefault();
+                confirmPassword.setCustomValidity('كلمة المرور وتأكيدها غير متطابقين');
+                confirmPassword.reportValidity();
+            } else {
+                confirmPassword.setCustomValidity('');
+            }
+        });
+
+        confirmPassword.addEventListener('input', function() {
+            if (password.value === confirmPassword.value) {
+                confirmPassword.setCustomValidity('');
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}

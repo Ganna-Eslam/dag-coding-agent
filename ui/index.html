@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DAG Coding Agent</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M3 10h12l6 12h8' fill='none' stroke='%23183153' stroke-width='4'/><circle cx='9' cy='10' r='5' fill='%2317866a'/><circle cx='24' cy='22' r='5' fill='%23e6a700'/></svg>">
+<link rel="stylesheet" href="/ui/style.css">
+</head>
+<body>
+<header class="top">
+  <button class="brand" id="home">DAG Coding Agent</button>
+  <label class="runs"><span data-t="runs"></span><select id="runs"></select></label>
+  <button class="quiet" id="lang"></button>
+</header>
+
+<main id="start" hidden>
+  <form id="start-form">
+    <h1 data-t="startTitle"></h1>
+    <label class="sr" for="request" data-t="requestLabel"></label>
+    <textarea id="request" rows="7" dir="auto" data-p="requestHint"></textarea>
+    <details>
+      <summary data-t="existing"></summary>
+      <label for="project" data-t="folderLabel"></label>
+      <input id="project" dir="ltr" autocomplete="off" placeholder="C:\projects\my-site">
+      <p class="note" data-t="folderNote"></p>
+    </details>
+    <div class="row">
+      <button class="go" data-t="makePlan"></button>
+      <button class="quiet" type="button" id="demo" data-t="demo"></button>
+    </div>
+    <p class="note" data-t="demoNote"></p>
+  </form>
+</main>
+
+<main id="run" hidden>
+  <section class="head">
+    <div>
+      <p id="status" role="status"></p>
+      <h2 id="title" dir="auto"></h2>
+    </div>
+    <div class="row">
+      <button id="pause" class="quiet" data-t="pause"></button>
+      <button id="continue" class="go" data-t="continue"></button>
+    </div>
+  </section>
+  <ol class="phases" id="phases"></ol>
+
+  <section class="board" aria-label="DAG">
+    <div id="map"></div>
+    <ul class="legend" id="legend"></ul>
+  </section>
+
+  <div class="cols">
+    <section id="detail" class="detail" hidden></section>
+
+    <section id="plan" class="plan" hidden>
+      <h3 data-t="planTitle"></h3>
+      <p id="summary" dir="auto"></p>
+      <div id="open-issue" class="issue" dir="auto"></div>
+      <div id="questions"></div>
+      <details id="assumptions"><summary></summary><ul></ul></details>
+      <div class="row">
+        <button class="go" id="approve" data-t="approve"></button>
+        <button class="quiet" id="cancel" data-t="cancel"></button>
+      </div>
+      <form id="revise">
+        <label for="revise-text" data-t="reviseLabel"></label>
+        <textarea id="revise-text" rows="2" dir="auto"></textarea>
+        <button class="quiet" data-t="revise"></button>
+      </form>
+    </section>
+
+    <section id="result" class="plan" hidden>
+      <h3 id="result-title"></h3>
+      <p id="message" dir="auto"></p>
+      <p class="path"><span data-t="folder"></span> <code id="folder" dir="ltr"></code></p>
+      <form id="change">
+        <label for="change-text" data-t="changeLabel"></label>
+        <textarea id="change-text" rows="2" dir="auto"></textarea>
+        <button class="quiet" data-t="planChange"></button>
+      </form>
+    </section>
+
+    <section class="log">
+      <h3 data-t="activity"></h3>
+      <ol id="log" tabindex="0"></ol>
+    </section>
+
+    <section class="files">
+      <h3 data-t="files"></h3>
+      <p id="no-files" class="note" data-t="noFiles"></p>
+      <ul id="files" dir="ltr"></ul>
+    </section>
+  </div>
+</main>
+
+<dialog id="viewer">
+  <div class="row"><strong id="viewer-name" dir="ltr"></strong><button class="quiet" id="viewer-close" data-t="close"></button></div>
+  <pre id="viewer-text" dir="ltr" tabindex="0"></pre>
+</dialog>
+<div id="toast" role="alert" hidden></div>
+<script src="/ui/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}لوحة التحكم - منصة الكورسات{% endblock %}
+{% block content %}
+<div class="container" style="padding: 2rem 1rem;">
+    <div style="background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); margin-bottom: 2rem; box-shadow: var(--shadow);">
+        <h1 style="color: var(--primary); margin-bottom: 0.5rem;">أهلاً بك، {{ current_user.username }}</h1>
+        <p style="color: var(--text-muted); margin-bottom: 0;">البريد الإلكتروني: {{ current_user.email }}</p>
+    </div>
+
+    <h2 style="margin-bottom: 1.5rem; color: var(--text);">الكورسات المسجل بها</h2>
+    {% if enrollments %}
+        <div class="courses-grid">
+            {% for en in enrollments %}
+                <div class="course-card">
+                    <div class="card-body">
+                        <h3>{{ en.course_title }}</h3>
+                        <p style="font-size: 0.9rem; color: var(--text-muted);">تاريخ التسجيل: {{ en.enrolled_at[:10] }}</p>
+                        <span class="badge badge-info" style="margin-top: 0.5rem;">بيانات تجريبية</span>
+                    </div>
+                    <div class="card-footer" style="display: flex; gap: 0.5rem; justify-content: space-between; align-items: center;">
+                        <a href="{{ url_for('course_detail', course_id=en.course_id) }}" class="btn btn-primary" style="padding: 0.4rem 0.8rem; font-size: 0.9rem;">عرض الدورة</a>
+                        <form method="POST" action="{{ url_for('unenroll_course', course_id=en.course_id) }}" style="display: inline;">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <button type="submit" class="btn btn-secondary" style="padding: 0.4rem 0.8rem; font-size: 0.9rem;" onclick="return confirm('هل أنت متأكد من إلغاء التسجيل؟')">إلغاء</button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div style="background: var(--surface); padding: 2rem; border-radius: var(--radius); border: 1px solid var(--border); text-align: center;">
+            <p style="color: var(--text-muted); margin-bottom: 1rem;">لست مسجلاً في أي دورة تدريبية حتى الآن.</p>
+            <a href="{{ url_for('courses') }}" class="btn btn-primary">تصفح الكورسات المتاحة</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
