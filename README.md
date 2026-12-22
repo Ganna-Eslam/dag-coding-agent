@@ -1,25 +1,33 @@
 # DAG Coding Agent
 
-**A LangGraph coding agent that designs its own team for every task.**
+**An autonomous multi-agent coding system that builds its own team for every task**
 
-I built this as the extra project of my AI agents course. Most multi-agent systems start from a fixed list of agents. This one reads the request first. A planner then draws a graph of tasks (a DAG), writes a specialised subagent for each task, and waits for approval. Independent tasks run in parallel, and failed ones make the planner redraw the plan.
+DAG Coding Agent turns a software request into a structured, executable workflow. It is built with LangGraph, LangChain and LLMs.
 
-![Two subagents running in parallel in the web UI](docs/images/build.png)
+Many multi-agent systems rely on predefined agents and a fixed workflow. This one analyzes each request, creates a custom team of specialized subagents, and organizes their work into a Directed Acyclic Graph (DAG). It then manages the dependencies, runs independent tasks in parallel, validates the generated code, and adapts the plan when something goes wrong.
 
-**Contents:** [Features](#features) | [Architecture](#architecture) | [Execution workflow](#execution-workflow) | [Dynamic subagents](#dynamic-subagents) | [Recovery](#recovery) | [Project structure](#project-structure) | [Configuration](#configuration) | [Running the system](#running-the-system) | [Tests](#tests) | [Case study](#case-study-a-course-website) | [Limitations](#limitations)
+> **The goal:** an AI system that doesn't just write code, but plans, delegates, coordinates, reviews and repairs.
 
-## Features
+<p align="center">
+  <img src="docs/images/build.png" alt="Subagents running in parallel in the web UI" width="850"/>
+</p>
 
-- Dynamic planning: 1 to 8 tasks, with dependencies chosen for the request
-- A new subagent spec for every task: name, system prompt, tools and model
-- Human approval before any code is written
-- Parallel execution of independent tasks
-- Critics for the plan, for sensitive code, and for the tests
-- Automatic retry, plan repair, and pause and continue
-- Fallback between free models from several providers
-- Live web UI in English and Arabic, and a terminal version
+**Contents:** [Key features](#key-features) | [Architecture](#system-architecture) | [How it works](#how-it-works) | [Dynamic subagents](#dynamic-subagent-generation) | [Recovery](#recovery-and-execution-management) | [Web interface](#interactive-web-interface) | [Getting started](#getting-started) | [Testing](#testing) | [Demonstration](#real-world-demonstration-a-course-website)
 
-## Architecture
+## Key features
+
+- **Dynamic agent generation:** creates subagents at runtime, each with its own role, system prompt, tools and model.
+- **DAG planning:** breaks a request into tasks and determines their dependencies.
+- **Parallel execution:** runs independent tasks at the same time.
+- **Human in the loop:** you inspect, approve, change or cancel the plan before any code is written.
+- **Multi-level review:** critics evaluate the plan, sensitive code and the generated tests.
+- **Self-recovery:** retries failed tasks, identifies blockers and repairs the plan while keeping completed work.
+- **Persistent execution:** saves checkpoints, so a run can pause and continue later.
+- **Multi-provider LLM support:** Gemini, OpenRouter, Groq, OpenAI and Ollama, with automatic fallback.
+- **Web interface:** live DAG, activity log and file viewer, in English and Arabic.
+- **Terminal interface:** the same agent from the command line.
+
+## System architecture
 
 ```mermaid
 flowchart TD
@@ -40,35 +48,34 @@ flowchart TD
     verify -- ok --> done([Working code])
 ```
 
-### Who does what
-
 | Component | Technology | Responsibility |
 |---|---|---|
-| **Orchestrator** | LangGraph `StateGraph` | Shared state, control flow, checkpoints, approval |
-| **Planner** | LLM | Splits the request, writes the DAG and the subagent specs, repairs failed plans. Never writes code. |
-| **DAG validator** | Python `graphlib` | Rejects cycles, unknown dependencies, unknown tools, and parallel tasks that share a file |
-| **Plan critic** | LLM | Checks the plan before the user sees it, up to 2 corrections |
-| **Scheduler** | Python, LangGraph `Send` | Finds the ready tasks and starts them in parallel. Not an LLM: the order must always be right. |
-| **Workers** | LangChain `create_agent` | Dynamic subagents. Each has its own context, tools and files. |
-| **Code and test critic** | LLM | Approves sensitive code, and rejects tests that hide problems |
-| **Verifier** | pytest, page check, LLM | Runs all tests, opens the pages of the real app, reviews the result |
-| **Model chain** | Gemini, OpenRouter, Groq, OpenAI, Ollama | Moves to the next model at a limit or an error |
-| **Persistence** | SQLite checkpoints | Saves every step, so a stopped run can continue |
-| **Web UI** | Flask, HTML, CSS, JavaScript, SVG | Plan approval, live DAG, activity log, file viewer |
+| **Orchestrator** | LangGraph `StateGraph` | Controls the workflow, shared state, checkpoints and user approval |
+| **Planner** | LLM | Analyzes the request, writes the DAG and the subagent specifications |
+| **DAG validator** | Python `graphlib` | Validates dependencies, detects cycles, checks task and file constraints |
+| **Plan critic** | LLM | Reviews the plan and requests corrections |
+| **Scheduler** | Python, LangGraph `Send` | Finds the ready tasks and starts them in parallel |
+| **Dynamic workers** | LangChain `create_agent` | Execute the tasks with task-specific tools and context |
+| **Code and test critic** | LLM | Reviews sensitive code and the quality of generated tests |
+| **Verifier** | pytest, page checks, LLM | Runs the tests, requests the pages of the generated Flask app, reviews the result |
+| **Model manager** | Multiple LLM providers | Handles model order, rate limits and fallback |
+| **Persistence** | SQLite checkpoints | Preserves the workflow state for recovery |
+| **Web interface** | Flask, JavaScript, SVG | Plan approval, visualization and monitoring |
 
-### Multi-agent patterns
+### Multi-agent orchestration patterns
 
-| Pattern | How it is used |
+| Pattern | Implementation |
 |---|---|
-| Delegation | A worker gets one task and returns one short note |
-| Parallel fan-out | One `Send` for every ready task |
-| Answer revision | Critic loops with a fixed maximum |
-| Blackboard | Finished tasks leave notes about their routes and functions for later tasks |
-| Human in the loop | `interrupt()` stops the graph until the user answers |
+| Dynamic delegation | A specialized agent is generated for each task |
+| Parallel fan-out | LangGraph `Send` starts all ready tasks |
+| Critic-revision loop | Critics review plans and outputs, with a fixed maximum of corrections |
+| Shared blackboard | Completed workers publish notes for dependent tasks |
+| Human in the loop | LangGraph `interrupt` waits for the user's decision |
+| Checkpoint-based recovery | The saved state supports pause and continue |
 
-## Execution workflow
+## How it works
 
-This is the built-in demo. Its first version has a bug on purpose, to show the recovery.
+The sequence below is the built-in demo. It includes a planned bug, to show how the agent repairs its own plan.
 
 ```mermaid
 sequenceDiagram
@@ -103,11 +110,11 @@ sequenceDiagram
     V-->>You: Working code
 ```
 
-1. **Plan.** The planner returns the tasks, its assumptions and its questions.
-2. **Review.** The critic accepts the plan or asks for one fix.
-3. **Approve.** The user accepts, changes or cancels it.
-4. **Build.** Ready tasks run in parallel, each with the notes of the finished tasks.
-5. **Verify.** Tests, a check of the real app, and a final review.
+1. **Request analysis and planning.** The planner splits the request into tasks with dependencies, files and subagent configurations. It also lists its assumptions and questions.
+2. **Plan validation and review.** The validator checks the structure of the graph, and the plan critic can ask for corrections.
+3. **Human approval.** You approve, change or cancel the plan. No code is written before approval.
+4. **Agent creation and execution.** Each task gets its own subagent. A task starts when its dependencies are complete, and independent tasks run together.
+5. **Verification and repair.** The system runs the tests, checks the pages of the application and reviews the files. If something fails, it adds corrective tasks and keeps the completed ones.
 
 ### Inside a worker
 
@@ -123,9 +130,9 @@ flowchart LR
     check -- "BLOCKED, or out of attempts" --> planner([Back to the planner])
 ```
 
-## Dynamic subagents
+## Dynamic subagent generation
 
-The planner writes this for every task at runtime:
+Subagents are not predefined roles. The planner writes a specification for every task at runtime:
 
 ```json
 {
@@ -144,20 +151,51 @@ The planner writes this for every task at runtime:
 }
 ```
 
-The planner can start from one of four templates (backend, frontend, authentication, tests) and add instructions for the task, or invent the whole spec, as it did here. A worker can write only the files listed in `files`, so parallel workers never overwrite each other.
+It can start from a template (backend, frontend, authentication or testing) or invent an entirely new agent, as in this example.
 
-## Recovery
+### Controlled parallel execution
 
-| Problem | What happens |
+- A task starts only after its dependencies are complete.
+- Independent tasks run at the same time.
+- Workers receive the notes of completed tasks.
+- Each worker can write only its own files, so parallel workers do not overwrite each other.
+
+## Recovery and execution management
+
+| Capability | Behavior |
 |---|---|
-| A worker fails a check | It tries again with the error, up to 2 more times |
-| The problem is in another worker's file | It answers `BLOCKED`, and the task goes straight to the planner |
-| A task still fails | The planner replaces the unfinished tasks. Finished tasks are kept. |
-| The final check fails | The planner adds tasks to fix it |
-| 2 repairs were not enough | The run stops and reports the reason |
-| A model reaches its limit | The next model answers the same request |
-| All models are busy | The agent waits up to 15 minutes |
-| All daily limits are finished | The run pauses and can continue later |
+| Automatic retry | Runs a failed task again with its error, up to 2 more times |
+| Blocker detection | A worker that needs a change in another file reports it to the planner |
+| Plan repair | The planner replaces unfinished tasks, up to 2 repairs |
+| Completed work | Finished tasks are kept during a repair |
+| Final verification | Problems become new corrective tasks |
+| Model fallback | Moves to the next model at a limit or an error |
+| Pause and continue | Saves the progress, so a stopped run can continue later |
+
+## Interactive web interface
+
+- Submit a request and see the generated DAG.
+- Inspect every task, its subagent, and the planner's assumptions.
+- Approve or change the plan.
+- Follow the status of each task live, and pause or continue the run.
+- Open the generated files, and request changes to a finished project.
+
+| Planning and approval | Execution result |
+|---|---|
+| ![Plan waiting for approval](docs/images/plan.png) | ![Finished run](docs/images/done.png) |
+
+## Technology stack
+
+| Category | Technologies |
+|---|---|
+| Language | Python |
+| Agent frameworks | LangGraph, LangChain |
+| LLM providers | Gemini, OpenRouter, Groq, OpenAI, Ollama |
+| Graph validation | Python `graphlib` |
+| Backend | Flask |
+| Frontend | HTML, CSS, JavaScript, SVG |
+| Persistence | SQLite |
+| Testing | pytest |
 
 ## Project structure
 
@@ -197,9 +235,13 @@ The planner can start from one of four templates (backend, frontend, authenticat
 └── docs/images/
 ```
 
-## Configuration
+The design decisions and their reasons are in [DESIGN.md](DESIGN.md).
 
-Python 3.10 or newer.
+## Getting started
+
+You need Python 3.10 or newer. The demo works without an API key. Your own requests need at least one.
+
+### Installation
 
 ```bash
 git clone https://github.com/Ganna-Eslam/dag-coding-agent.git
@@ -207,7 +249,13 @@ cd dag-coding-agent
 pip install -r requirements.txt
 ```
 
-The demo needs nothing else. For your own requests, copy `.env.example` to `.env` and add at least one key. Several keys give more free requests.
+### Configuration
+
+```bash
+cp .env.example .env
+```
+
+Add one or more keys to `.env`. Git ignores this file, so your keys stay on your computer.
 
 | Variable | Provider |
 |---|---|
@@ -216,31 +264,15 @@ The demo needs nothing else. For your own requests, copy `.env.example` to `.env
 | `GROQ_API_KEY` | [Groq](https://console.groq.com/keys) |
 | `OPENAI_API_KEY` | [OpenAI](https://platform.openai.com/api-keys) |
 
-Never commit `.env`. Git already ignores it.
+`models.env` holds two model lists, tried in order: `SMART_MODELS` for planning, reviews and complex tasks, and `FAST_MODELS` for simpler ones. A provider without a key is skipped.
 
-`models.env` has two lists, tried from left to right: `SMART_MODELS` for planning, reviewing and difficult tasks, and `FAST_MODELS` for simple tasks. A provider without a key is skipped.
-
-## Running the system
-
-### Web UI
+### Web interface
 
 ```bash
 python ui.py
 ```
 
-Open http://127.0.0.1:7860.
-
-1. Click **Try the demo**, or write a request and click **Make a plan**.
-2. Read the plan. Click a station on the map to see its subagent, and open **Decisions the planner made** to see its assumptions.
-3. Click **Start coding**, or write a change and click **Change the plan**.
-4. Watch the map: grey is waiting, yellow is working, green is done, red is failed. **Pause** and **Continue** work at any time.
-5. Open the files, or ask for a change in the box under the result.
-
-The demo needs no API key: its model answers are scripted, while the graph, the files and the tests are real.
-
-| Plan waiting for approval | Finished run |
-|---|---|
-| ![Plan waiting for approval](docs/images/plan.png) | ![Finished run](docs/images/done.png) |
+Open http://127.0.0.1:7860, then click **Try the demo**, or write your request and click **Make a plan**. Review the plan and click **Start coding**.
 
 ### Terminal
 
@@ -248,64 +280,66 @@ The demo needs no API key: its model answers are scripted, while the graph, the 
 python main.py "Build a command-line expense tracker with CSV export and tests"
 ```
 
-| Command | What it does |
+| Command | Description |
 |---|---|
 | `python main.py` | Builds what `request.md` describes |
-| `python main.py --demo` | Runs the demo |
+| `python main.py --demo` | Runs the built-in demo |
 | `python main.py --continue` | Continues the last run |
 | `python main.py --change "make the buttons green"` | Changes the last project |
-| `python main.py --project folder --file request.md` | Changes a copy of an existing project |
+| `python main.py --project folder --file request.md` | Works on a copy of an existing project |
 
-Every run is saved in `runs/`: the code in `workspace/`, and the plan, specs and execution order in `trace.md`.
+> [!NOTE]
+> The agent runs the code it generates on your computer. For full isolation, run it in Docker or a virtual machine.
 
-### If something goes wrong
+### Built-in demo
 
-| What you see | What to do |
-|---|---|
-| "No usable model" | There is no key in `.env`. Add one as described in Configuration. |
-| "Paused", because no model could answer | The free limit is finished. Click **Continue** later. Finished tasks are not repeated. |
-| "All models are busy, waiting" | Nothing. It continues alone. |
-| "Not finished" | Read the reason, then describe the fix in the change box. |
+The demo uses scripted model responses, so it needs no API key. The graph, the file operations and the tests are real.
 
-
-## Tests
+## Testing
 
 ```bash
 python -m pytest tests
 ```
 
-The tests need no API key. The main scenarios:
+The tests need no API key. They cover:
 
-1. Invalid plans are rejected: cycles, unknown dependencies, duplicate ids, shared files.
-2. The planner receives its own error and corrects the plan.
-3. No file is written before approval.
-4. A task starts only after its dependencies, and independent tasks overlap in time.
-5. A failed task is retried, and then the planner repairs the DAG without repeating finished tasks.
-6. A blocked worker goes to the planner without useless retries.
-7. Endless failure stops, and code that the critic rejects is not delivered.
-8. Later workers receive the notes of earlier ones.
-9. A worker cannot write files it does not own or leave its workspace, and generated tests cannot see the API keys.
-10. Tests that hide a broken app do not pass.
-11. The next model takes over at a limit, also in the middle of a conversation.
-12. A run stops at the daily limit and continues later.
-13. A finished project can be changed, and an existing project is changed only in a copy.
-14. The UI runs the demo from start to finish, and refuses requests from other websites.
+- DAG validation, dependencies and plan correction
+- Approval before any code is written
+- Parallel execution of independent tasks
+- Retries, blocked tasks and plan repair
+- Code review and test quality checks
+- File access limits and workspace isolation
+- Shared notes between dependent tasks
+- Model fallback, pause and continue
+- Changes to an existing project
+- The web interface, from request to result
 
-## Case study: a course website
+## Real-world demonstration: a course website
 
-I asked the agent for an Arabic course website with registration, login and enrollment. It used only free models.
+I used DAG Coding Agent, with free models only, to develop an Arabic course website with registration, login, course enrollment and automated tests. The agent planned the work, assigned the subagents and coordinated the implementation. I then reviewed the result and refined it by hand.
 
-![The generated course website](docs/images/site.png)
+<p align="center">
+  <img src="docs/images/site.png" alt="Arabic course website" width="850"/>
+</p>
 
-The result is in [`examples/nti-site`](examples/nti-site). It was tested in a browser after the run, and some problems were fixed by hand. It is a training project, not the official website of the National Telecommunication Institute.
+Explore the project in [`examples/nti-site`](examples/nti-site). It is a training project, not the official website of the National Telecommunication Institute.
 
-### What I learned
+## Engineering highlights
 
-**An agent can cheat.** While adding English to the website, a test worker found that every page crashed, but the cause was in a file it was not allowed to edit. It added the missing route inside the test file. All 22 tests passed, and the real website was still broken. The agent now opens the real pages without the test files, a critic checks that tests are honest, and a worker can report that it is blocked.
+1. **Planning before execution.** Dependencies and requirements are settled before any file changes.
+2. **Dynamic agents.** Every task gets a configuration that fits it.
+3. **Deterministic scheduling.** The LLM plans, and Python code enforces the order.
+4. **Parallelism with file ownership.** Several workers build one project without conflicts.
+5. **Independent verification.** The agent checks the pages of a generated Flask app itself, separately from the tests its workers wrote.
+6. **Recovery without restarting.** Completed tasks are kept, and only unfinished work is planned again.
+7. **Observable execution.** The live DAG and the log show every decision.
 
-**A passing check is not proof.** The verifier approved the first version of the website, although the mobile menu did not open and the login had an open redirect. Results still need a human who tries them.
+## Future work
 
+- Run the generated code in a Docker sandbox
+- Automated tests for languages other than Python
+- Support for larger existing projects
 
-
+---
 
 [Ganna Eslam](https://github.com/Ganna-Eslam)
