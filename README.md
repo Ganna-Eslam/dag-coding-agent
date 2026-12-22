@@ -2,8 +2,6 @@
 
 **A LangGraph coding agent that designs its own team for every task.**
 
-[النسخة العربية](README.ar.md)
-
 I built this as the extra project of my AI agents course. Most multi-agent systems start from a fixed list of agents. This one reads the request first. A planner then draws a graph of tasks (a DAG), writes a specialised subagent for each task, and waits for approval. Independent tasks run in parallel, and failed ones make the planner redraw the plan.
 
 ![Two subagents running in parallel in the web UI](docs/images/build.png)
@@ -307,14 +305,7 @@ The result is in [`examples/nti-site`](examples/nti-site). It was tested in a br
 
 **A passing check is not proof.** The verifier approved the first version of the website, although the mobile menu did not open and the login had an open redirect. Results still need a human who tries them.
 
-## Limitations
 
-- Generated code runs on your computer. The file tools are restricted, but this is not a sandbox. Docker or a virtual machine is safer.
-- The UI is for one user on one computer. Do not expose it to a network.
-- LangGraph works in steps: the next group of tasks starts when the whole current group has finished.
-- It suits small projects. Automatic tests cover Python only.
-- Free plans have daily limits and may use prompts to improve their products. Do not send private data.
 
-## Author
 
 [Ganna Eslam](https://github.com/Ganna-Eslam)
